@@ -16,19 +16,20 @@
         </div>
         <div class="header-actions">
           <div class="progress-pill">
-            Parancsok: <strong id="cmdProgressCount">0/32</strong> · Szimulátor: <strong id="simProgressCount">0/12</strong> · PT: <strong id="ptProgressCount">0%</strong>
+            Parancsok: <strong id="cmdProgressCount">0/32</strong> · Feladatlapok: <strong id="wsProgressCount">0/14</strong> · Szim: <strong id="simProgressCount">0/12</strong> · PT: <strong id="ptProgressCount">0%</strong>
           </div>
           <button type="button" class="btn btn-sm" id="btnHostGuide">Indítás / Leállítás diákoknak</button>
         </div>
       </div>
 
       <nav class="nav-tabs" aria-label="Fő navigáció">
-        <button type="button" class="nav-tab active" data-tab="theory">1. Elmélet (PPT jegyzetek)</button>
-        <button type="button" class="nav-tab" data-tab="wildcard">2. Wildcard Labor</button>
-        <button type="button" class="nav-tab" data-tab="cmdbuilder">3. Parancsösszeállító (32 feladat)</button>
-        <button type="button" class="nav-tab" data-tab="simulator">4. Interaktív Szimulátor</button>
-        <button type="button" class="nav-tab" data-tab="quiz">5. Tesztgenerátor</button>
-        <button type="button" class="nav-tab" data-tab="packettracer">6. Packet Tracer Labor (.pkt)</button>
+        <button type="button" class="nav-tab active" data-tab="theory">1. Elmélet (PPT)</button>
+        <button type="button" class="nav-tab" data-tab="wildcard">2. Wildcard</button>
+        <button type="button" class="nav-tab" data-tab="cmdbuilder">3. Parancsösszeállító (32)</button>
+        <button type="button" class="nav-tab" data-tab="worksheets">4. Feladatlapok (14 topológia)</button>
+        <button type="button" class="nav-tab" data-tab="simulator">5. Szimulátor</button>
+        <button type="button" class="nav-tab" data-tab="quiz">6. Teszt</button>
+        <button type="button" class="nav-tab" data-tab="packettracer">7. PT Labor (.pkt)</button>
       </nav>
     </div>
   </header>
@@ -503,7 +504,68 @@ crypto key generate rsa
       </div>
     </section>
 
-    <!-- ==================== 4. INTERAKTÍV SZIMULÁTOR ==================== -->
+    <!-- ==================== 4. FELADATLAPOK (PDF + ÚJ TOPOLÓGIÁK) ==================== -->
+    <section id="tab-worksheets" class="tab-panel">
+      <div class="sim-layout">
+        <aside class="card" style="padding:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
+            <h3 style="margin:0;">Feladatlapok (14 db)</h3>
+            <a href="downloads/ACL_feladatlap.pdf" download="ACL_feladatlap.pdf" class="btn btn-sm">PDF</a>
+          </div>
+          <select id="wsFilter" style="width:100%; margin-bottom:8px;">
+            <option value="ALL">Összes feladatlap (14)</option>
+            <option value="PDF">Eredeti PDF feladatlap (1–6)</option>
+            <option value="STD">Új Standard ACL feladatok (7–10)</option>
+            <option value="EXT">Új Extended ACL feladatok (11–14)</option>
+          </select>
+          <div class="task-list" id="wsTaskList"></div>
+        </aside>
+
+        <div>
+          <div class="card">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+              <div>
+                <span class="badge badge-info" id="wsTaskSource"></span>
+                <span class="badge badge-purple" id="wsTaskType"></span>
+                <h2 id="wsTaskTitle" style="margin:6px 0 4px;"></h2>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" id="btnWsPrev">Előző</button>
+                <button type="button" class="btn btn-sm" id="btnWsNext">Következő</button>
+                <button type="button" class="btn btn-sm btn-warn" id="btnWsShowSol">Minta megoldás</button>
+                <button type="button" class="btn btn-sm" id="btnWsReset">Törlés</button>
+              </div>
+            </div>
+
+            <div class="callout" style="margin-top:10px;">
+              <strong>Hálózati adatok</strong>
+              <ul id="wsNetInfo" style="margin:6px 0 0; padding-left:18px;"></ul>
+            </div>
+
+            <div style="margin-top:10px;">
+              <strong>Feladatleírás</strong>
+              <p id="wsTaskPrompt" style="white-space:pre-line; margin:6px 0;"></p>
+            </div>
+
+            <div class="topology-wrap" style="margin:12px 0;">
+              <svg id="wsTopologySvg" class="topology-svg" style="min-width:560px; max-height:240px;" viewBox="0 0 680 230" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+
+            <label style="display:block; font-size:0.84rem; font-weight:600; margin-bottom:6px;">Írd be a teljes Cisco IOS konfigurációt a topológia alapján:</label>
+            <textarea id="wsEditor" class="cli-editor" spellcheck="false" placeholder="access-list ...&#10;interface ...&#10; ip access-group ..."></textarea>
+
+            <div style="margin-top:10px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+              <button type="button" class="btn btn-success" id="btnWsCheck">Feladat ellenőrzése</button>
+              <span style="font-size:0.82rem; color:var(--text-muted);">Számozott és elnevezett ACL-t is elfogad (ha a feladat nem kötötte ki).</span>
+            </div>
+
+            <div id="wsFeedbackBox" style="margin-top:12px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. INTERAKTÍV SZIMULÁTOR ==================== -->
     <section id="tab-simulator" class="tab-panel">
       <div class="sim-layout">
         <aside class="card" style="padding:12px;">
@@ -739,6 +801,7 @@ crypto key generate rsa
   <script src="js/acl-engine.js"></script>
   <script src="js/tasks-data.js"></script>
   <script src="js/command-tasks.js"></script>
+  <script src="js/worksheets.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

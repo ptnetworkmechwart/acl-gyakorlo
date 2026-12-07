@@ -7,13 +7,16 @@
   const Engine = window.AclEngine;
   const Data = window.AclTasksData;
   const CmdData = window.AclCommandTasks;
+  const WsData = window.AclWorksheets;
 
   const STORAGE_SIM_DONE = "acl_mester_sim_done_v1";
   const STORAGE_CMD_DONE = "acl_mester_cmd_done_v1";
+  const STORAGE_WS_DONE = "acl_mester_ws_done_v1";
   const STORAGE_PT_CHECKS = "acl_mester_pt_checks_v1";
 
   let simDoneSet = new Set(JSON.parse(localStorage.getItem(STORAGE_SIM_DONE) || "[]"));
   let cmdDoneSet = new Set(JSON.parse(localStorage.getItem(STORAGE_CMD_DONE) || "[]"));
+  let wsDoneSet = new Set(JSON.parse(localStorage.getItem(STORAGE_WS_DONE) || "[]"));
   let ptChecksMap = JSON.parse(localStorage.getItem(STORAGE_PT_CHECKS) || "{}");
 
   let activeTaskIdx = 0;
@@ -32,6 +35,10 @@
     const cmdTotal = CmdData.CMD_BUILDER_TASKS.length;
     const cmdDone = CmdData.CMD_BUILDER_TASKS.filter((t) => cmdDoneSet.has(t.id)).length;
     document.getElementById("cmdProgressCount").textContent = `${cmdDone}/${cmdTotal}`;
+
+    const wsTotal = WsData.WORKSHEET_TASKS.length;
+    const wsDone = WsData.WORKSHEET_TASKS.filter((t) => wsDoneSet.has(t.id)).length;
+    document.getElementById("wsProgressCount").textContent = `${wsDone}/${wsTotal}`;
 
     const gradableCount = Data.SIMULATOR_TASKS.filter((t) => t.tests && t.tests.length > 0).length;
     const doneCount = Data.SIMULATOR_TASKS.filter((t) => t.tests && t.tests.length > 0 && simDoneSet.has(t.id)).length;
@@ -918,12 +925,130 @@
     loadCmdTask(0);
   }
 
+  // ==================== 4. WORKSHEETS (PDF + NEW TOPOLOGIES) ====================
+  function initWorksheets() {
+    const filterEl = document.getElementById("wsFilter");
+    const listEl = document.getElementById("wsTaskList");
+    const editorEl = document.getElementById("wsEditor");
+    const fbBox = document.getElementById("wsFeedbackBox");
+
+    let filtered = WsData.WORKSHEET_TASKS;
+    let currentIdx = 0;
+
+    function getFiltered() {
+      const f = filterEl.value;
+      if (f === "PDF") return WsData.WORKSHEET_TASKS.filter((t) => t.id.startsWith("ws-pdf-"));
+      if (f === "STD") return WsData.WORKSHEET_TASKS.filter((t) => t.id.startsWith("ws-std-"));
+      if (f === "EXT") return WsData.WORKSHEET_TASKS.filter((t) => t.id.startsWith("ws-ext-"));
+      return WsData.WORKSHEET_TASKS;
+    }
+
+    function renderList() {
+      filtered = getFiltered();
+      if (currentIdx >= filtered.length) currentIdx = 0;
+      listEl.innerHTML = filtered.map((t, i) => {
+        const done = wsDoneSet.has(t.id);
+        return `
+          <button type="button" class="task-item ${i === currentIdx ? "active" : ""} ${done ? "done" : ""}" data-wi="${i}">
+            <div class="task-item-meta">
+              <span class="badge ${t.typeLabel.includes("Standard") ? "badge-info" : "badge-purple"}">${escapeHtml(t.source)}</span>
+              <span>${done ? "OK" : ""}</span>
+            </div>
+            <div class="task-item-title">${escapeHtml(t.title)}</div>
+          </button>`;
+      }).join("");
+
+      listEl.querySelectorAll(".task-item").forEach((btn) => {
+        btn.addEventListener("click", () => loadWs(Number(btn.dataset.wi)));
+      });
+    }
+
+    function loadWs(idx) {
+      if (filtered.length === 0) return;
+      currentIdx = Math.max(0, Math.min(idx, filtered.length - 1));
+      const t = filtered[currentIdx];
+      document.getElementById("wsTaskSource").textContent = t.source;
+      document.getElementById("wsTaskType").textContent = t.typeLabel;
+      document.getElementById("wsTaskTitle").textContent = t.title;
+      document.getElementById("wsTaskPrompt").textContent = t.prompt;
+      document.getElementById("wsNetInfo").innerHTML = t.networkInfo.map((n) => `<li>${escapeHtml(n)}</li>`).join("");
+      document.getElementById("wsTopologySvg").innerHTML = t.svg;
+      editorEl.value = "";
+      fbBox.innerHTML = "";
+      renderList();
+    }
+
+    document.getElementById("btnWsCheck").addEventListener("click", () => {
+      const t = filtered[currentIdx];
+      const res = WsData.evaluateWorksheetTask(t, editorEl.value);
+
+      if (res.ok) {
+        wsDoneSet.add(t.id);
+        localStorage.setItem(STORAGE_WS_DONE, JSON.stringify(Array.from(wsDoneSet)));
+        updateHeaderProgress();
+        renderList();
+      }
+
+      const issuesHtml = res.issues.length
+        ? `<div class="callout danger"><strong>Talált hibák (${res.issues.length}):</strong><ul style="margin:6px 0 0; padding-left:18px;">${res.issues.map((m) => `<li>${escapeHtml(m)}</li>`).join("")}</ul></div>`
+        : `<div class="callout success"><strong>Helyes megoldás!</strong> A feladatlap minden része és forgalmi tesztje sikeres.</div>`;
+
+      const warnHtml = (res.warnings || []).length
+        ? `<div class="callout warn"><strong>Megjegyzések:</strong><ul style="margin:6px 0 0; padding-left:18px;">${res.warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join("")}</ul></div>`
+        : "";
+
+      const partsHtml = res.partResults.map((pr) => `
+        <div style="margin-top:10px;">
+          <strong>${escapeHtml(pr.label)} (${pr.passed}/${pr.total})</strong>
+          <div class="table-wrap" style="margin-top:4px;">
+            <table>
+              <thead><tr><th>Állapot</th><th>Teszt</th><th>Elvárt</th><th>Kapott</th><th>Indoklás</th></tr></thead>
+              <tbody>
+                ${pr.testsOut.map((r) => `
+                  <tr>
+                    <td><span class="badge ${r.ok ? "badge-success" : "badge-danger"}">${r.ok ? "OK" : "HIBA"}</span></td>
+                    <td>${escapeHtml(r.desc)}</td>
+                    <td>${r.expect.toUpperCase()}</td>
+                    <td>${r.actual.toUpperCase()}</td>
+                    <td style="font-size:0.8rem; color:var(--text-muted);">${escapeHtml(r.reason)}</td>
+                  </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>`).join("");
+
+      fbBox.innerHTML = issuesHtml + warnHtml + partsHtml;
+    });
+
+    document.getElementById("btnWsReset").addEventListener("click", () => loadWs(currentIdx));
+    document.getElementById("btnWsShowSol").addEventListener("click", () => {
+      const t = filtered[currentIdx];
+      editorEl.value = t.sampleSolution;
+      fbBox.innerHTML = `<div class="callout">Minta megoldás betöltve. Kattints a „Feladat ellenőrzése” gombra!</div>`;
+    });
+    document.getElementById("btnWsPrev").addEventListener("click", () => {
+      if (currentIdx > 0) loadWs(currentIdx - 1);
+    });
+    document.getElementById("btnWsNext").addEventListener("click", () => {
+      if (currentIdx < filtered.length - 1) loadWs(currentIdx + 1);
+    });
+    filterEl.addEventListener("change", () => {
+      currentIdx = 0;
+      renderList();
+      loadWs(0);
+    });
+
+    renderList();
+    loadWs(0);
+  }
+
   // ==================== BOOT ====================
   document.addEventListener("DOMContentLoaded", () => {
     initNavigation();
     initPortTable();
     initWildcardLab();
     initCommandBuilder();
+    initWorksheets();
     initSimulator();
     initQuiz();
     initPacketTracerTab();

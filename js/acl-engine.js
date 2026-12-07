@@ -126,8 +126,10 @@
     if (m) return "Gi0/" + m[1];
     m = s.match(/^(?:fa|fastethernet)0\/(\d+)$/);
     if (m) return "Fa0/" + m[1];
-    m = s.match(/^(?:se|serial)0\/(\d+)\/(\d+)$/);
+    m = s.match(/^(?:se?|serial)0\/(\d+)\/(\d+)$/);
     if (m) return `Se0/${m[1]}/${m[2]}`;
+    m = s.match(/^(?:se?|serial)0\/(\d+)$/);
+    if (m) return `Se0/${m[1]}`;
     return raw.trim();
   }
 
