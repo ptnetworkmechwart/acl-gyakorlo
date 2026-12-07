@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cisco IOS ACL Gyakorló – Standard, Extended &amp; VTY ACL</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container">
+      <div class="header-top">
+        <div class="brand">
+          <h1>Cisco IOS ACL Gyakorló</h1>
+          <p>Standard ACL · Extended ACL · VTY ACL · Wildcard · Szimulátor · Packet Tracer Labor</p>
+        </div>
+        <div class="header-actions">
+          <div class="progress-pill">
+            Parancsok: <strong id="cmdProgressCount">0/32</strong> · Szimulátor: <strong id="simProgressCount">0/12</strong> · PT: <strong id="ptProgressCount">0%</strong>
+          </div>
+          <button type="button" class="btn btn-sm" id="btnHostGuide">Indítás / Leállítás diákoknak</button>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Fő navigáció">
+        <button type="button" class="nav-tab active" data-tab="theory">1. Elmélet (PPT jegyzetek)</button>
+        <button type="button" class="nav-tab" data-tab="wildcard">2. Wildcard Labor</button>
+        <button type="button" class="nav-tab" data-tab="cmdbuilder">3. Parancsösszeállító (32 feladat)</button>
+        <button type="button" class="nav-tab" data-tab="simulator">4. Interaktív Szimulátor</button>
+        <button type="button" class="nav-tab" data-tab="quiz">5. Tesztgenerátor</button>
+        <button type="button" class="nav-tab" data-tab="packettracer">6. Packet Tracer Labor (.pkt)</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== 1. ELMÉLET (A 3 PPT TELJES ANYAGA) ==================== -->
+    <section id="tab-theory" class="tab-panel active">
+      <div class="subnav" aria-label="Elmélet alfejezetek">
+        <button type="button" class="subnav-btn active" data-subtheory="std">Standard ACL</button>
+        <button type="button" class="subnav-btn" data-subtheory="ext">Extended ACL</button>
+        <button type="button" class="subnav-btn" data-subtheory="vty">VTY ACL (Telnet/SSH)</button>
+        <button type="button" class="subnav-btn" data-subtheory="ports">Portok &amp; Összehasonlítás</button>
+      </div>
+
+      <!-- A) STANDARD ACL PPT -->
+      <div id="theory-std" class="theory-section active">
+        <div class="card">
+          <h2>Standard ACL – Csomagszűrés forrás IPv4-cím alapján</h2>
+          <p>Cisco routereken és Layer 3 switcheken a csomagot <strong>kizárólag a forrás IPv4-cím</strong> alapján továbbítja vagy dobja el. Nem vizsgálja a cél IP-címet, a protokollt vagy a portokat.</p>
+          <div class="grid-2">
+            <div class="callout">
+              <strong>Működési alapelvek</strong><br />
+              • <strong>Felülről lefelé:</strong> A sorokat a legkisebb sorszámtól olvassa végig.<br />
+              • <strong>Első egyezés (First Match):</strong> Az első illeszkedő sor érvényesül, a többit nem vizsgálja. A specifikus szabály kerüljön előre!<br />
+              • <strong>Implicit Deny:</strong> Minden lista végén láthatatlan <span class="code-inline">deny any</span> van. Legalább egy <span class="code-inline">permit</span> sor kell!
+            </div>
+            <div class="callout warn">
+              <strong>Csak az áthaladó (transit) forgalmat szűri!</strong><br />
+              A kifelé (<span class="code-inline">out</span>) kötött ACL csak a routeren áthaladó forgalmat vizsgálja. A router <strong>saját maga által generált</strong> csomagjait (pl. CLI-ből indított ping, routing frissítések) nem blokkolja.
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Számozott vs. Elnevezett Standard ACL</h3>
+            <table>
+              <thead>
+                <tr><th>Típus</th><th>Azonosító</th><th>Mikor használd?</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Számozott</strong></td>
+                  <td><span class="code-inline">1–99</span> vagy <span class="code-inline">1300–1999</span></td>
+                  <td>Gyors, egyszerű szűrés. Régi IOS-ben egy sor törlése az egész lista törlésével járt.</td>
+                </tr>
+                <tr>
+                  <td><strong>Elnevezett</strong></td>
+                  <td>Szöveges név (pl. <span class="code-inline">HR_TILTO</span>, <span class="code-inline">SZERVER_VEDELEM</span>)</td>
+                  <td>Modern, ajánlott. Sorszám alapú szerkesztés és beszúrás, beszédes név.</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h3 style="margin-top:16px;">Elhelyezési szabály: Célhoz legközelebb!</h3>
+            <p>A Standard ACL-t <strong>mindig a célhoz legközelebbi routerre</strong> tedd:</p>
+            <ul style="margin:0; padding-left:18px;">
+              <li><strong>Forráshoz közel – rossz:</strong> Ha itt tiltod a <span class="code-inline">192.168.1.10</span> gépet, az más, egyébként engedélyezett hálózatot vagy szervert sem ér el.</li>
+              <li><strong>Célhoz közel – jó:</strong> Csak attól az egy célhálózattól vágod el, a többi eléréséhez nem nyúlsz.</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h3>Wildcard maszk (inverz maszk)</h3>
+            <p><strong>0 bit</strong> = pontosan egyeznie kell · <strong>1 bit</strong> = bármi lehet (nem számít).<br />
+            Kiszámítás: <span class="code-inline">255.255.255.255 - alhálózati maszk</span><br />
+            Rövidítések: <span class="code-inline">host &lt;IP&gt; = &lt;IP&gt; 0.0.0.0</span> · <span class="code-inline">any = 0.0.0.0 255.255.255.255</span></p>
+            <table>
+              <thead>
+                <tr><th>Prefix</th><th>Subnet maszk</th><th>Wildcard</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>/16</td><td>255.255.0.0</td><td><span class="code-inline">0.0.255.255</span></td></tr>
+                <tr><td>/24</td><td>255.255.255.0</td><td><span class="code-inline">0.0.0.255</span></td></tr>
+                <tr><td>/25</td><td>255.255.255.128</td><td><span class="code-inline">0.0.0.127</span></td></tr>
+                <tr><td>/26</td><td>255.255.255.192</td><td><span class="code-inline">0.0.0.63</span></td></tr>
+                <tr><td>/27</td><td>255.255.255.224</td><td><span class="code-inline">0.0.0.31</span></td></tr>
+                <tr><td>/30</td><td>255.255.255.252</td><td><span class="code-inline">0.0.0.3</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Konfiguráció: Számozott és Elnevezett</h3>
+            <p><strong>Számozott (Forrás: 192.168.10.0/24, .5 tiltva · Cél: 192.168.20.0/24 – Gi0/1):</strong></p>
+            <pre class="code-block">Router&gt; enable
+Router# configure terminal
+Router(config)# access-list 10 deny host 192.168.10.5
+Router(config)# access-list 10 permit 192.168.10.0 0.0.0.255
+Router(config)# interface GigabitEthernet0/1
+Router(config-if)# ip access-group 10 out
+Router(config-if)# end</pre>
+            <p><strong>Elnevezett ACL:</strong></p>
+            <pre class="code-block">Router(config)# ip access-list standard SZERVER_VEDELEM
+Router(config-std-nacl)# deny host 192.168.10.5
+Router(config-std-nacl)# permit 192.168.10.0 0.0.0.255
+Router(config-std-nacl)# exit
+Router(config)# interface GigabitEthernet0/1
+Router(config-if)# ip access-group SZERVER_VEDELEM out</pre>
+          </div>
+
+          <div class="card">
+            <h3>Utólagos szerkesztés sorszámokkal (Modern IOS-ben is!)</h3>
+            <p>A sorok 10-esével számozódnak (<span class="code-inline">10, 20, 30…</span>), így közéjük beszúrhatsz, vagy egyesével törölhetsz:</p>
+            <pre class="code-block">Router(config)# ip access-list standard SZERVER_VEDELEM
+Router(config-std-nacl)# 5 deny host 192.168.10.99
+Router(config-std-nacl)# no 20</pre>
+            <p><strong>Számozott ACL szerkesztése modern IOS-ben:</strong></p>
+            <pre class="code-block">Router(config)# ip access-list standard 10
+Router(config-std-nacl)# no 20
+Router(config-std-nacl)# 15 permit host 192.168.10.7
+Router(config-std-nacl)# end</pre>
+            <div class="callout danger">
+              <strong>Ne használd:</strong> <span class="code-inline">no access-list 10</span> globális módban – ez az <strong>egész listát</strong> törli, nem csak egy sort!
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Ellenőrzés és gyakori hibák (Standard ACL)</h3>
+          <div class="grid-2">
+            <div>
+              <ul style="margin:0; padding-left:18px;">
+                <li><span class="code-inline">show access-lists</span> – sorok és találatszámok (<span class="code-inline">matches</span>) ping közben</li>
+                <li><span class="code-inline">show ip interface Gi0/1</span> – be van-e állítva Inbound/Outgoing access list</li>
+                <li><span class="code-inline">show running-config</span> – nem maradt-e el az <span class="code-inline">ip access-group</span></li>
+                <li><span class="code-inline">clear access-list counters</span> – találati számlálók nullázása teszt előtt</li>
+              </ul>
+            </div>
+            <div>
+              <ul style="margin:0; padding-left:18px;">
+                <li><strong>Elfelejtett ip access-group:</strong> az ACL önmagában semmit sem szűr.</li>
+                <li><strong>Felcserélt in / out:</strong> mindig a router szemszögéből nézd (belép vs. kilép).</li>
+                <li><strong>Egy irány – egy ACL:</strong> új <span class="code-inline">ip access-group ... out</span> felülírja a régit. In és out egyszerre lehet; ugyanaz az ACL több interfészre is köthető (pl. <span class="code-inline">Gi0/1</span> és <span class="code-inline">Gi0/2</span>).</li>
+                <li><strong>Minden forgalom leállt:</strong> csak <span class="code-inline">deny</span> sorok, <span class="code-inline">permit any</span> nélkül.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- B) EXTENDED ACL PPT -->
+      <div id="theory-ext" class="theory-section">
+        <div class="card">
+          <h2>Extended ACL – Szűrés Layer 3 és Layer 4 információk alapján</h2>
+          <p>Míg a Standard ACL csak a forrás IP-t nézi, az Extended ACL megmondja: <strong>ki, kit, milyen protokollal és melyik porton</strong> érhet el. Számozott tartományai: <span class="code-inline">100–199</span> és <span class="code-inline">2000–2699</span>, elnevezett parancsa: <span class="code-inline">ip access-list extended NEV</span>.</p>
+          <div class="grid-2">
+            <div class="callout">
+              <strong>Elhelyezési szabály: Forráshoz legközelebb!</strong><br />
+              Általában az adott hálózat alapértelmezett átjárójának <span class="code-inline">in</span> irányú interfészére tesszük, így a nem kívánt forgalmat már a forrásnál eldobja, és nem terheli a köztes routereket / sávszélességet.
+            </div>
+            <div class="callout">
+              <strong>A router belső döntési sorrendje</strong><br />
+              <span class="code-inline">Inbound ACL</span> → <span class="code-inline">Routing tábla vizsgálata</span> → <span class="code-inline">Outbound ACL</span><br />
+              Ha nincs útvonal a célhálózathoz, a csomag már a routing táblánál eldobódik – az outbound ACL-ig el sem jut.
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Mit vizsgál az Extended ACL?</h3>
+            <table>
+              <thead><tr><th>Feltétel</th><th>Részletek</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Protokoll</strong></td><td><span class="code-inline">ip</span> (minden forgalom), <span class="code-inline">tcp</span>, <span class="code-inline">udp</span>, <span class="code-inline">icmp</span>, <span class="code-inline">ospf</span>, <span class="code-inline">eigrp</span> stb.</td></tr>
+                <tr><td><strong>Forrás IP</strong></td><td>Forrás IP-cím + wildcard maszk (vagy <span class="code-inline">host</span> / <span class="code-inline">any</span>)</td></tr>
+                <tr><td><strong>Cél IP</strong></td><td>Cél IP-cím + wildcard maszk (vagy <span class="code-inline">host</span> / <span class="code-inline">any</span>)</td></tr>
+                <tr><td><strong>Portok (TCP)</strong></td><td>Csak <span class="code-inline">tcp/udp</span> esetén. Pl. HTTP 80, HTTPS 443, SSH 22, Telnet 23, FTP 20/21</td></tr>
+                <tr><td><strong>Portok (UDP)</strong></td><td>DNS 53, DHCP 67/68, TFTP 69, SNMP 161, Syslog 514</td></tr>
+                <tr><td><strong>ICMP típus</strong></td><td>Pl. <span class="code-inline">echo</span> (ping kérés), <span class="code-inline">echo-reply</span> (ping válasz)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <h3>Szintaxis és portoperátorok</h3>
+            <pre class="code-block">[permit | deny] &lt;protokoll&gt; &lt;forrás_IP&gt; &lt;forrás_wc&gt; &lt;cél_IP&gt; &lt;cél_wc&gt; [operátor &lt;port&gt;]</pre>
+            <table>
+              <thead><tr><th>Operátor</th><th>Jelentés</th></tr></thead>
+              <tbody>
+                <tr><td><span class="code-inline">eq &lt;port&gt;</span></td><td>egyenlő (pl. <span class="code-inline">eq 80</span> vagy <span class="code-inline">eq www</span>)</td></tr>
+                <tr><td><span class="code-inline">neq &lt;port&gt;</span></td><td>nem egyenlő</td></tr>
+                <tr><td><span class="code-inline">gt &lt;port&gt;</span></td><td>nagyobb, mint (pl. <span class="code-inline">gt 1023</span>)</td></tr>
+                <tr><td><span class="code-inline">lt &lt;port&gt;</span></td><td>kisebb, mint</td></tr>
+                <tr><td><span class="code-inline">range &lt;kezdő&gt; &lt;vég&gt;</span></td><td>porttartomány (pl. <span class="code-inline">range 20 21</span>)</td></tr>
+              </tbody>
+            </table>
+            <p style="font-size:0.84rem; color:var(--text-muted); margin-top:8px;">
+              <strong>Portnevek Packet Tracerben:</strong> <span class="code-inline">www</span> (80), <span class="code-inline">domain</span> (53), <span class="code-inline">telnet</span> (23), <span class="code-inline">ftp</span> (21), <span class="code-inline">ftp-data</span> (20), <span class="code-inline">pop3</span> (110), <span class="code-inline">smtp</span> (25).<br />
+              <strong>Számként írd PT-ben:</strong> <span class="code-inline">443</span> (HTTPS), <span class="code-inline">22</span> (SSH).
+            </p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Példa feladat (Számozott &amp; Elnevezett)</h3>
+            <p style="font-size:0.88rem;">Forrás: <span class="code-inline">192.168.10.0/24</span> (<span class="code-inline">Gi0/0</span>) · Cél szerver: <span class="code-inline">10.0.0.10</span><br />
+            1) <span class="code-inline">192.168.10.5</span> ne tudja pingelni a <span class="code-inline">10.0.0.10</span> szervert.<br />
+            2) A teljes /24 elérje a weboldalt (TCP 80 és 443), de ne tudjon SSH-zni (TCP 22).<br />
+            3) A <span class="code-inline">192.168.10.0/24</span> többi forgalma legyen engedélyezve.</p>
+            <p><strong>Számozott ACL:</strong></p>
+            <pre class="code-block">access-list 110 deny icmp host 192.168.10.5 host 10.0.0.10 echo
+access-list 110 permit tcp 192.168.10.0 0.0.0.255 host 10.0.0.10 eq 80
+access-list 110 permit tcp 192.168.10.0 0.0.0.255 host 10.0.0.10 eq 443
+access-list 110 deny tcp 192.168.10.0 0.0.0.255 host 10.0.0.10 eq 22
+access-list 110 permit ip 192.168.10.0 0.0.0.255 any
+interface GigabitEthernet0/0
+ ip access-group 110 in</pre>
+            <p><strong>Elnevezett ACL:</strong></p>
+            <pre class="code-block">ip access-list extended LAN10_SZURES
+ deny icmp host 192.168.10.5 host 10.0.0.10 echo
+ permit tcp 192.168.10.0 0.0.0.255 host 10.0.0.10 eq 80
+ permit tcp 192.168.10.0 0.0.0.255 host 10.0.0.10 eq 443
+ deny tcp 192.168.10.0 0.0.0.255 host 10.0.0.10 eq 22
+ permit ip 192.168.10.0 0.0.0.255 any
+interface GigabitEthernet0/0
+ ip access-group LAN10_SZURES in</pre>
+          </div>
+
+          <div class="card">
+            <h3>Egyirányú forgalom (<span class="code-inline">established</span>), naplózás &amp; hibák</h3>
+            <pre class="code-block">! Csak ACK vagy RST bites TCP válaszok beengedése (kintről befelé IN):
+permit tcp any 192.168.10.0 0.0.0.255 established
+
+! Explicit naplózás (az implicit deny nem naplóz!):
+deny ip any any log
+! Ellenőrzés:
+show access-lists
+show ip interface Gi0/0
+show logging</pre>
+            <div class="callout danger">
+              <strong>4 gyakori hiba Packet Tracerben:</strong><br />
+              1. <strong>Portszám rossz protokollnál:</strong> portot csak <span class="code-inline">tcp</span> vagy <span class="code-inline">udp</span> után szabad írni (<span class="code-inline">permit ip ... eq 80</span> hibát dob!).<br />
+              2. <strong>DNS elfelejtése:</strong> HTTP/HTTPS engedve, de domain névhez kell az <span class="code-inline">UDP 53</span> is.<br />
+              3. <strong>Sorrendi hiba:</strong> ha a <span class="code-inline">permit ip any any</span> feljebb van, a specifikus <span class="code-inline">deny</span> sosem fut le.<br />
+              4. <strong>Válaszcsomagok blokkolása:</strong> a <span class="code-inline">deny icmp any any</span> a visszatérő <span class="code-inline">echo-reply</span>-t is eldobja.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- C) VTY ACL PPT -->
+      <div id="theory-vty" class="theory-section">
+        <div class="card">
+          <h2>VTY ACL – Távoli elérés (Telnet/SSH) védelme</h2>
+          <p>A <strong>VTY (Virtual Teletype)</strong> vonalak biztosítják a távoli CLI hozzáférést Telnet vagy SSH protokollon. A VTY ACL kizárólag a kijelölt rendszergazdai (Management) gépekről/alhálózatokról engedi a belépést, minden mást még a hitelesítés előtt elutasít. A lista a <strong>vonalakra</strong> kerül, nem az interfészekre!</p>
+          <div class="grid-2">
+            <div class="callout">
+              <strong><span class="code-inline">access-class</span> vs. <span class="code-inline">ip access-group</span></strong><br />
+              • Interfészen/VLAN-on: <span class="code-inline">ip access-group &lt;szám/név&gt; in|out</span><br />
+              • VTY vonalakon kizárólag: <span class="code-inline">access-class &lt;szám/név&gt; in|out</span><br />
+              (<span class="code-inline">in</span> = bejövő távoli belépés az eszközre; <span class="code-inline">out</span> = kimenő Telnet/SSH az eszköz CLI-jéből).
+            </div>
+            <div class="callout">
+              <strong>Standard vagy Extended ACL VTY-ra?</strong><br />
+              • <strong>Standard (ajánlott):</strong> a cél maga az eszköz, így elég a rendszergazda forrás IP-je.<br />
+              • <strong>Extended:</strong> ha protokollt/portot is korlátoznál (cél IP helyére <span class="code-inline">any</span> kell): <span class="code-inline">permit tcp host 192.168.1.10 any eq 22</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Konfiguráció: <span class="code-inline">VTY_VEDELEM</span> és SSH alapok</h3>
+            <p>Példa: csak a rendszergazda gépe (<span class="code-inline">192.168.10.5</span>) és a Management hálózat (<span class="code-inline">10.10.99.0/24</span>) léphessen be, a többi kísérlet legyen naplózva:</p>
+            <pre class="code-block">! 1. lépés: Standard ACL létrehozása
+ip access-list standard VTY_VEDELEM
+ permit host 192.168.10.5
+ permit 10.10.99.0 0.0.0.255
+ deny any log
+exit
+
+! 2. lépés: Alkalmazás a VTY vonalakon
+line vty 0 4
+ access-class VTY_VEDELEM in
+ transport input ssh
+ login local
+ exec-timeout 5 0
+exit</pre>
+            <p><strong>SSH alapbeállítása nulláról:</strong></p>
+            <pre class="code-block">hostname R1
+ip domain-name halozat.hu
+username admin secret Cisco123
+crypto key generate rsa
+! Bitméret kérdésnél (alapérték 512) add meg: 1024</pre>
+          </div>
+
+          <div class="card">
+            <h3>Router vs Switch · Ellenőrzés · CCNA buktatók</h3>
+            <p><strong>Vonalak száma:</strong> Routeren <span class="code-inline">line vty 0 4</span> (5 kapcsolat), Switchen <span class="code-inline">line vty 0 15</span> (16 kapcsolat)!</p>
+            <table>
+              <thead><tr><th>Parancs</th><th>Mit mutat?</th></tr></thead>
+              <tbody>
+                <tr><td><span class="code-inline">show access-lists</span></td><td>A <span class="code-inline">VTY_VEDELEM</span> lista és a <span class="code-inline">(matches)</span> számlálók</td></tr>
+                <tr><td><span class="code-inline">show running-config | section line vty</span></td><td>VTY beállítások: <span class="code-inline">access-class</span>, <span class="code-inline">exec-timeout</span>, <span class="code-inline">transport input</span></td></tr>
+                <tr><td><span class="code-inline">show users</span></td><td>Aktív távoli munkamenetek (<span class="code-inline">*</span> a saját munkamenet)</td></tr>
+                <tr><td><span class="code-inline">show ssh</span></td><td>Aktív SSH-kapcsolatok (verzió, titkosítás, felhasználó)</td></tr>
+              </tbody>
+            </table>
+            <p style="margin-top:10px; font-size:0.86rem;">
+              <strong>Kliens teszt:</strong> <span class="code-inline">ssh -l admin 192.168.10.1</span> → engedélyezett gépnél jelszót kér; tiltott gépnél <span class="code-inline">% Connection refused</span> (még a jelszókérés előtt).
+            </p>
+            <div class="callout danger">
+              <strong>4 CCNA buktató:</strong><br />
+              1. <strong>Switchen csak 0 4:</strong> a 2960-on az 5–15 vonalak védtelenek maradnak!<br />
+              2. <strong>Hiányzó transport input:</strong> az ACL a titkosítatlan Telnetet nem tiltja (<span class="code-inline">transport input ssh</span> kell!).<br />
+              3. <strong>Saját IP kifelejtése:</strong> távoli konfig után kizárhatod magad.<br />
+              4. <strong>ip access-group a VTY-n:</strong> <span class="code-inline">line vty</span> módban nem létezik, hibát dob!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- D) PORTOK & ÖSSZEHASONLÍTÁS -->
+      <div id="theory-ports" class="theory-section">
+        <div class="card">
+          <h2>Standard vs Extended gyors összehasonlítás</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Szempont</th><th>Standard ACL</th><th>Extended ACL</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Számozott tartomány</td><td><span class="code-inline">1–99</span> és <span class="code-inline">1300–1999</span></td><td><span class="code-inline">100–199</span> és <span class="code-inline">2000–2699</span></td></tr>
+                <tr><td>Nevezett mód</td><td><span class="code-inline">ip access-list standard NEV</span></td><td><span class="code-inline">ip access-list extended NEV</span></td></tr>
+                <tr><td>Mit szűr?</td><td>Csak forrás IPv4-cím</td><td>Protokoll, forrás IP, cél IP, forrás/cél port, <span class="code-inline">established</span>, ICMP típus</td></tr>
+                <tr><td>Hová tesszük?</td><td><strong>Célhoz legközelebb</strong></td><td><strong>Forráshoz legközelebb</strong></td></tr>
+                <tr><td>VTY alkalmazás</td><td colspan="2"><span class="code-inline">line vty 0 4</span> (vagy <span class="code-inline">0 15</span> switchen) → <span class="code-inline">access-class &lt;ACL&gt; in</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+            <h2 style="margin:0;">Portok és Protokollok táblázat</h2>
+            <input type="text" id="portSearchInput" placeholder="Keresés (pl. 53, DNS, FTP, 443, UDP)..." style="min-width:250px;" />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Portszám</th>
+                  <th>Cisco IOS kulcsszó</th>
+                  <th>Protokoll</th>
+                  <th>Szolgáltatás / Megjegyzés</th>
+                </tr>
+              </thead>
+              <tbody id="portTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. WILDCARD LABOR ==================== -->
+    <section id="tab-wildcard" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Alhálózati maszk ↔ Wildcard kalkulátor</h2>
+          <p>Kiszámítás: <span class="code-inline">Wildcard = 255.255.255.255 - Alhálózati maszk</span>. A wildcardban <strong>0 bit = egyeznie kell</strong>, <strong>1 bit = nem számít</strong>.</p>
+          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:10px;">
+            <label>CIDR (/0–/32):
+              <input type="range" id="wcCidrSlider" min="0" max="32" value="24" style="vertical-align:middle;" />
+              <strong id="wcCidrLabel">/24</strong>
+            </label>
+          </div>
+          <div class="snippet-bar">
+            <button type="button" class="snippet-btn wc-preset" data-ip="192.168.10.0" data-wc="0.0.0.255">/24 (0.0.0.255)</button>
+            <button type="button" class="snippet-btn wc-preset" data-ip="192.168.10.128" data-wc="0.0.0.127">/25 (0.0.0.127)</button>
+            <button type="button" class="snippet-btn wc-preset" data-ip="192.168.10.64" data-wc="0.0.0.63">/26 (0.0.0.63)</button>
+            <button type="button" class="snippet-btn wc-preset" data-ip="192.168.10.32" data-wc="0.0.0.31">/27 (0.0.0.31)</button>
+            <button type="button" class="snippet-btn wc-preset" data-ip="172.16.0.0" data-wc="0.0.255.255">/16 (0.0.255.255)</button>
+            <button type="button" class="snippet-btn wc-preset" data-ip="192.168.10.10" data-wc="0.0.0.0">host (0.0.0.0)</button>
+            <button type="button" class="snippet-btn wc-preset" data-ip="0.0.0.0" data-wc="255.255.255.255">any (255.255.255.255)</button>
+            <button type="button" class="snippet-btn wc-preset" data-ip="192.168.10.0" data-wc="0.0.0.254">Páros IP-k (0.0.0.254)</button>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <div>
+              <label style="display:block; font-size:0.82rem; color:var(--text-muted);">Szabály IP / Hálózat:</label>
+              <input type="text" id="wcRuleIp" value="192.168.10.0" style="width:100%;" />
+            </div>
+            <div>
+              <label style="display:block; font-size:0.82rem; color:var(--text-muted);">Wildcard maszk:</label>
+              <input type="text" id="wcRuleMask" value="0.0.0.255" style="width:100%;" />
+            </div>
+          </div>
+          <div style="margin-top:10px;">
+            <label style="display:block; font-size:0.82rem; color:var(--text-muted);">Tesztelendő csomag IP-cím („Beleesik?”):</label>
+            <input type="text" id="wcTestIp" value="192.168.10.42" style="width:100%;" />
+          </div>
+          <div id="wcMatchBanner" class="callout success" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <h2>Bitenkénti 32-bites elemzés</h2>
+          <p style="font-size:0.84rem; color:var(--text-muted);">
+            <span class="badge badge-success">Zöld 0</span> = pontos egyezés ·
+            <span class="badge">Szürke 1</span> = mindegy ·
+            <span class="badge badge-danger">Piros</span> = eltérés
+          </p>
+          <div id="wcBitGrid" class="bit-grid"></div>
+          <div id="wcSummaryText" style="font-size:0.86rem; color:var(--text-muted);"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+          <h2 style="margin:0;">Wildcard Villámgyakorló</h2>
+          <button type="button" class="btn btn-primary btn-sm" id="btnNewWcChallenge">Új feladat</button>
+        </div>
+        <p id="wcChallengePrompt" style="font-size:1rem; margin:12px 0;"></p>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+          <input type="text" id="wcChallengeInput" placeholder="pl. 0.0.0.63" style="min-width:220px;" />
+          <button type="button" class="btn btn-success" id="btnCheckWcChallenge">Ellenőrzés</button>
+        </div>
+        <div id="wcChallengeResult" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. PARANCSÖSSZEÁLLÍTÓ (32 FELADAT) ==================== -->
+    <section id="tab-cmdbuilder" class="tab-panel">
+      <div class="sim-layout">
+        <aside class="card" style="padding:12px;">
+          <h3 style="margin-bottom:8px;">Parancs-feladatok (32 db)</h3>
+          <select id="cmdGroupFilter" style="width:100%; margin-bottom:8px;">
+            <option value="ALL">Összes témakör (32)</option>
+            <option value="Standard – Számozott">Standard – Számozott (6)</option>
+            <option value="Standard – Nevezett">Standard – Nevezett (4)</option>
+            <option value="VTY ACL (Telnet/SSH)">VTY ACL (Telnet/SSH) (4)</option>
+            <option value="Extended – Alkalmazások & Portok">Extended – Alkalmazások &amp; Portok (14)</option>
+            <option value="Hibakeresés (Javítsd ki!)">Hibakeresés (Javítsd ki!) (4)</option>
+          </select>
+          <div class="task-list" id="cmdTaskList"></div>
+        </aside>
+
+        <div>
+          <div class="card">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+              <div>
+                <span class="badge badge-info" id="cmdTaskGroup"></span>
+                <h2 id="cmdTaskTitle" style="margin:6px 0 4px;"></h2>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" id="btnCmdPrev">Előző</button>
+                <button type="button" class="btn btn-sm" id="btnCmdNext">Következő</button>
+                <button type="button" class="btn btn-sm btn-warn" id="btnCmdShowSol">Minta megoldás</button>
+                <button type="button" class="btn btn-sm" id="btnCmdReset">Alaphelyzet</button>
+              </div>
+            </div>
+            <p id="cmdTaskPrompt" style="white-space:pre-line; margin-top:8px;"></p>
+
+            <div style="margin-top:10px;">
+              <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:4px;">Segéd elemek (kattints a beillesztéshez, vagy írd be kézzel a teljes parancsot):</div>
+              <div class="snippet-bar" id="cmdChipsBar"></div>
+            </div>
+
+            <textarea id="cmdEditor" class="cli-editor" spellcheck="false" placeholder="Írd be ide a Cisco IOS parancsokat (pl. access-list ..., ip access-list ..., interface Gi0/0, ip access-group ..., line vty ...)"></textarea>
+
+            <div style="display:flex; gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-success" id="btnCmdCheck">Parancs ellenőrzése</button>
+              <span style="font-size:0.82rem; color:var(--text-muted);">Az ellenőrző mind a szintaxist, a portokat/protokollokat, a wildcardot, a sorrendet és az interfész/irány bekötést is vizsgálja.</span>
+            </div>
+
+            <div id="cmdFeedbackBox" style="margin-top:12px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. INTERAKTÍV SZIMULÁTOR ==================== -->
+    <section id="tab-simulator" class="tab-panel">
+      <div class="sim-layout">
+        <aside class="card" style="padding:12px;">
+          <h3 style="margin-bottom:8px;">Gyakorló feladatok</h3>
+          <div class="task-list" id="simTaskList"></div>
+        </aside>
+
+        <div>
+          <div class="card" style="padding:12px;">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+              <h3 style="margin:0;">Hálózati Topológia &amp; Aktív ACL-ek</h3>
+              <span style="font-size:0.78rem; color:var(--text-muted);">Jelzi a felrakott IN / OUT / VTY ACL-eket és az utolsó csomag útvonalát</span>
+            </div>
+            <div class="topology-wrap">
+              <svg id="topologySvg" class="topology-svg" viewBox="0 0 920 360" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+          </div>
+
+          <div class="card" id="simTaskCard">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+              <div>
+                <span class="badge badge-info" id="simTaskCat"></span>
+                <span class="badge badge-purple" id="simTaskDiff"></span>
+                <h2 id="simTaskTitle" style="margin:6px 0 4px;"></h2>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" id="btnToggleHints">Tippek</button>
+                <button type="button" class="btn btn-sm btn-warn" id="btnShowSolution">Minta megoldás</button>
+                <button type="button" class="btn btn-sm" id="btnResetTask">Alaphelyzet</button>
+              </div>
+            </div>
+            <p id="simTaskGoal" style="white-space:pre-line; margin-top:6px;"></p>
+            <div id="simHintsBox" class="callout hidden"></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+              <div class="router-tabs">
+                <button type="button" class="router-tab active" data-router="R1">Router R1 (LAN1 / LAN2)</button>
+                <button type="button" class="router-tab" data-router="R2">Router R2 (DMZ / Külső)</button>
+              </div>
+              <button type="button" class="btn btn-success" id="btnRunTaskTests">Feladat Ellenőrzése</button>
+            </div>
+
+            <div class="snippet-bar">
+              <button type="button" class="snippet-btn cli-snippet" data-snip="access-list 10 deny host 192.168.10.30&#10;access-list 10 permit any&#10;interface Gi0/0&#10; ip access-group 10 out">+ Standard Számozott</button>
+              <button type="button" class="snippet-btn cli-snippet" data-snip="ip access-list standard NEV&#10; remark Leiras&#10; 10 permit host 192.168.10.10&#10; 20 deny any">+ Standard Nevezett</button>
+              <button type="button" class="snippet-btn cli-snippet" data-snip="access-list 100 permit tcp 192.168.10.0 0.0.0.255 host 172.16.10.10 eq 80&#10;access-list 100 deny ip any any&#10;interface Gi0/0&#10; ip access-group 100 in">+ Extended Számozott</button>
+              <button type="button" class="snippet-btn cli-snippet" data-snip="ip access-list extended EXT_NEV&#10; 10 permit tcp any host 172.16.10.10 eq 80 443&#10; 20 permit udp any host 172.16.10.10 eq domain&#10; 30 deny ip any any&#10;interface Gi0/0&#10; ip access-group EXT_NEV in">+ Extended Nevezett</button>
+              <button type="button" class="snippet-btn cli-snippet" data-snip="line vty 0 4&#10; access-class VTY_VEDELEM in&#10; transport input ssh&#10; login local&#10; exec-timeout 5 0">+ VTY ACL &amp; SSH</button>
+            </div>
+
+            <textarea id="cliEditorR1" class="cli-editor" spellcheck="false" placeholder="R1 Cisco IOS parancsok..."></textarea>
+            <textarea id="cliEditorR2" class="cli-editor hidden" spellcheck="false" placeholder="R2 Cisco IOS parancsok..."></textarea>
+
+            <div id="cliParseFeedback" style="margin-top:8px;"></div>
+            <div id="taskTestResults" style="margin-top:10px;"></div>
+          </div>
+
+          <div class="card">
+            <h3>Egyedi Csomagtesztelő &amp; Lépésről-lépésre Nyomkövető</h3>
+            <p style="font-size:0.84rem; color:var(--text-muted); margin-top:-2px;">Küldj saját tesztcsomagot a jelenlegi R1/R2 konfigurációdon keresztül!</p>
+            <div class="grid-3" style="gap:10px;">
+              <div>
+                <label style="display:block; font-size:0.78rem; color:var(--text-muted);">Forrás eszköz / IP</label>
+                <select id="pktSrcSelect" style="width:100%;"></select>
+              </div>
+              <div>
+                <label style="display:block; font-size:0.78rem; color:var(--text-muted);">Cél eszköz / IP</label>
+                <select id="pktDstSelect" style="width:100%;"></select>
+              </div>
+              <div>
+                <label style="display:block; font-size:0.78rem; color:var(--text-muted);">Protokoll</label>
+                <select id="pktProtoSelect" style="width:100%;">
+                  <option value="tcp">TCP</option>
+                  <option value="udp">UDP</option>
+                  <option value="icmp">ICMP (Ping)</option>
+                  <option value="ip">IP (Általános)</option>
+                </select>
+              </div>
+              <div id="pktPortWrap">
+                <label style="display:block; font-size:0.78rem; color:var(--text-muted);">Célport</label>
+                <div style="display:flex; gap:6px;">
+                  <input type="number" id="pktDstPort" value="80" min="1" max="65535" style="width:85px;" />
+                  <select id="pktPortPreset" style="flex:1;">
+                    <option value="">Gyorsválasztó...</option>
+                    <option value="80">80 (HTTP / www)</option>
+                    <option value="443">443 (HTTPS)</option>
+                    <option value="53">53 (DNS / domain)</option>
+                    <option value="22">22 (SSH)</option>
+                    <option value="23">23 (Telnet)</option>
+                    <option value="21">21 (FTP vezérlés)</option>
+                    <option value="20">20 (FTP adat)</option>
+                    <option value="25">25 (SMTP)</option>
+                    <option value="69">69 (TFTP)</option>
+                    <option value="110">110 (POP3)</option>
+                    <option value="5000">5000 (Magas port &gt;1023)</option>
+                  </select>
+                </div>
+              </div>
+              <div id="pktSrcPortWrap">
+                <label style="display:block; font-size:0.78rem; color:var(--text-muted);">Forrásport &amp; TCP állapot</label>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <input type="number" id="pktSrcPort" value="51000" min="1" max="65535" style="width:90px;" />
+                  <label style="font-size:0.8rem; display:flex; align-items:center; gap:4px; cursor:pointer;">
+                    <input type="checkbox" id="pktTcpEst" /> established (ACK)
+                  </label>
+                </div>
+              </div>
+              <div id="pktIcmpWrap" class="hidden">
+                <label style="display:block; font-size:0.78rem; color:var(--text-muted);">ICMP típus</label>
+                <select id="pktIcmpType" style="width:100%;">
+                  <option value="echo">echo (Ping kérés)</option>
+                  <option value="echo-reply">echo-reply (Ping válasz)</option>
+                  <option value="unreachable">unreachable</option>
+                </select>
+              </div>
+              <div style="display:flex; align-items:flex-end;">
+                <button type="button" class="btn btn-primary" id="btnSendCustomPacket" style="width:100%; justify-content:center;">Csomag küldése</button>
+              </div>
+            </div>
+            <div id="customPacketTrace" style="margin-top:12px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. TESZTGENERÁTOR ==================== -->
+    <section id="tab-quiz" class="tab-panel">
+      <div class="card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+          <div>
+            <h2 style="margin:0;">Tesztgenerátor &amp; „Átmegy vagy Eldobódik?”</h2>
+            <p style="margin:3px 0 0; color:var(--text-muted); font-size:0.86rem;">Válassz témakört, és teszteld a tudásod azonnali magyarázattal.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="quizCategoryFilter">
+              <option value="ALL">Minden témakör vegyesen (10 kérdés)</option>
+              <option value="Elmélet & Elhelyezés">Elmélet &amp; Elhelyezés</option>
+              <option value="VTY ACL">VTY ACL (Telnet/SSH)</option>
+              <option value="Wildcard számolás">Wildcard számolás</option>
+              <option value="Portok & Operátorok">Portok &amp; Operátorok</option>
+              <option value="Átmegy vagy Eldobódik?">Átmegy vagy Eldobódik?</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="btnStartQuiz">Új teszt indítása</button>
+          </div>
+        </div>
+      </div>
+      <div id="quizContainer"></div>
+    </section>
+
+    <!-- ==================== 5. PACKET TRACER LABOR ==================== -->
+    <section id="tab-packettracer" class="tab-panel">
+      <div class="card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px;">
+          <div>
+            <span class="badge badge-success">Előre felépített .pkt laborfájl</span>
+            <h2 style="margin:6px 0 4px;" id="ptTitle"></h2>
+            <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">Az alap IP-címzés, a statikus útválasztás, a DNS/HTTP/HTTPS/FTP szerverek és a VTY hozzáférés készen áll – csak az ACL-eket és az SSH kulcsot kell beállítanod.</p>
+          </div>
+          <a href="downloads/ACL_Gyakorlo_Kezdo.pkt" download="ACL_Gyakorlo_Kezdo.pkt" class="btn btn-success" style="padding:10px 16px;">
+            ACL_Gyakorlo_Kezdo.pkt letöltése
+          </a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>IP-címzési és Eszköztáblázat</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Eszköz</th><th>Interfész / IP-címzés</th><th>Szerepkör / Szolgáltatások</th></tr>
+            </thead>
+            <tbody id="ptDeviceTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Laborfeladatok &amp; Ellenőrzőlista</h3>
+        <div id="ptTasksContainer"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <h3 style="margin:0;">Tanári Megoldókulcs (Packet Tracer CLI)</h3>
+            <p style="margin:3px 0 0; font-size:0.84rem; color:var(--text-muted);">Először oldd meg önállóan, csak utána nyisd ki ellenőrzéshez.</p>
+          </div>
+          <button type="button" class="btn btn-warn" id="btnTogglePtSolution">Megoldókulcs mutatása / elrejtése</button>
+        </div>
+        <div id="ptSolutionBox" class="hidden" style="margin-top:12px;">
+          <div class="grid-2">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong>R1 Konfiguráció</strong>
+                <button type="button" class="btn btn-sm copy-btn" data-target="ptSolR1">Másolás</button>
+              </div>
+              <pre class="code-block" id="ptSolR1"></pre>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong>R2 Konfiguráció</strong>
+                <button type="button" class="btn btn-sm copy-btn" data-target="ptSolR2">Másolás</button>
+              </div>
+              <pre class="code-block" id="ptSolR2"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Start / Stop Modal -->
+  <div class="modal-backdrop" id="hostModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 style="margin:0;">Saját gépről indítás és leállítás diákoknak</h2>
+        <button type="button" class="btn btn-sm" id="btnCloseHostModal">Bezárás</button>
+      </div>
+      <p>A mappa tartalmaz egy <strong><code>inditas.command</code></strong> és egy <strong><code>leallitas.command</code></strong> fájlt, amellyel saját gépről indíthatod el és állíthatod le az oldalt úgy, hogy a diákok más hálózatról is elérjék:</p>
+      <div class="callout success">
+        <strong>1. Indítás:</strong> Kattints duplán a mappában az <strong><code>inditas.command</code></strong> fájlra.<br />
+        • Elindítja a helyi webszervert (<code>127.0.0.1:8787</code>) és nyit egy ingyenes nyilvános HTTPS alagutat (Cloudflare Quick Tunnel vagy beépített SSH tunnel).<br />
+        • A kapott <code>https://...</code> linket automatikusan a vágólapra másolja – csak küldd át a srácoknak!
+      </div>
+      <div class="callout warn">
+        <strong>2. Leállítás:</strong> Nyomj <strong>Ctrl + C</strong>-t a terminálban (vagy kattints duplán a <strong><code>leallitas.command</code></strong> fájlra). A szerver és a nyilvános link azonnal leáll, kívülről többé nem elérhető.
+      </div>
+    </div>
+  </div>
+
+  <script src="js/acl-engine.js"></script>
+  <script src="js/tasks-data.js"></script>
+  <script src="js/command-tasks.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
