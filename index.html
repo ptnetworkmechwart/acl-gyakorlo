@@ -18,7 +18,6 @@
           <div class="progress-pill">
             Parancsok: <strong id="cmdProgressCount">0/32</strong> · Feladatlapok: <strong id="wsProgressCount">0/14</strong> · Szim: <strong id="simProgressCount">0/12</strong> · PT: <strong id="ptProgressCount">0%</strong>
           </div>
-          <button type="button" class="btn btn-sm" id="btnHostGuide">Indítás / Leállítás diákoknak</button>
         </div>
       </div>
 
@@ -752,7 +751,7 @@ crypto key generate rsa
       <div class="card">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
           <div>
-            <h3 style="margin:0;">Tanári Megoldókulcs (Packet Tracer CLI)</h3>
+            <h3 style="margin:0;">Ellenőrző Megoldókulcs (Packet Tracer CLI)</h3>
             <p style="margin:3px 0 0; font-size:0.84rem; color:var(--text-muted);">Először oldd meg önállóan, csak utána nyisd ki ellenőrzéshez.</p>
           </div>
           <button type="button" class="btn btn-warn" id="btnTogglePtSolution">Megoldókulcs mutatása / elrejtése</button>
@@ -778,25 +777,6 @@ crypto key generate rsa
       </div>
     </section>
   </main>
-
-  <!-- Start / Stop Modal -->
-  <div class="modal-backdrop" id="hostModal">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h2 style="margin:0;">Saját gépről indítás és leállítás diákoknak</h2>
-        <button type="button" class="btn btn-sm" id="btnCloseHostModal">Bezárás</button>
-      </div>
-      <p>A mappa tartalmaz egy <strong><code>inditas.command</code></strong> és egy <strong><code>leallitas.command</code></strong> fájlt, amellyel saját gépről indíthatod el és állíthatod le az oldalt úgy, hogy a diákok más hálózatról is elérjék:</p>
-      <div class="callout success">
-        <strong>1. Indítás:</strong> Kattints duplán a mappában az <strong><code>inditas.command</code></strong> fájlra.<br />
-        • Elindítja a helyi webszervert (<code>127.0.0.1:8787</code>) és nyit egy ingyenes nyilvános HTTPS alagutat (Cloudflare Quick Tunnel vagy beépített SSH tunnel).<br />
-        • A kapott <code>https://...</code> linket automatikusan a vágólapra másolja – csak küldd át a srácoknak!
-      </div>
-      <div class="callout warn">
-        <strong>2. Leállítás:</strong> Nyomj <strong>Ctrl + C</strong>-t a terminálban (vagy kattints duplán a <strong><code>leallitas.command</code></strong> fájlra). A szerver és a nyilvános link azonnal leáll, kívülről többé nem elérhető.
-      </div>
-    </div>
-  </div>
 
   <script src="js/acl-engine.js"></script>
   <script src="js/tasks-data.js"></script>

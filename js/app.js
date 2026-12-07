@@ -77,13 +77,6 @@
         subSecs.forEach((s) => s.classList.toggle("active", s.id === `theory-${target}`));
       });
     });
-
-    const modal = document.getElementById("hostModal");
-    document.getElementById("btnHostGuide").addEventListener("click", () => modal.classList.add("open"));
-    document.getElementById("btnCloseHostModal").addEventListener("click", () => modal.classList.remove("open"));
-    modal.addEventListener("click", (e) => {
-      if (e.target === modal) modal.classList.remove("open");
-    });
   }
 
   // ==================== 1. THEORY PORT TABLE ====================
