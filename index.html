@@ -12,11 +12,11 @@
       <div class="header-top">
         <div class="brand">
           <h1>Cisco IOS ACL Gyakorló</h1>
-          <p>Standard ACL · Extended ACL · VTY ACL · Wildcard · Szimulátor · Packet Tracer Labor</p>
+          <p>Standard ACL · Extended ACL · VTY ACL · Wildcard · Topológiás Feladatlapok</p>
         </div>
         <div class="header-actions">
           <div class="progress-pill">
-            Parancsok: <strong id="cmdProgressCount">0/32</strong> · Feladatlapok: <strong id="wsProgressCount">0/14</strong> · Szim: <strong id="simProgressCount">0/12</strong> · PT: <strong id="ptProgressCount">0%</strong>
+            Feladatlapok: <strong id="wsProgressCount">0/14</strong>
           </div>
         </div>
       </div>
@@ -24,11 +24,7 @@
       <nav class="nav-tabs" aria-label="Fő navigáció">
         <button type="button" class="nav-tab active" data-tab="theory">1. Elmélet (PPT)</button>
         <button type="button" class="nav-tab" data-tab="wildcard">2. Wildcard</button>
-        <button type="button" class="nav-tab" data-tab="cmdbuilder">3. Parancsösszeállító (32)</button>
-        <button type="button" class="nav-tab" data-tab="worksheets">4. Feladatlapok (14 topológia)</button>
-        <button type="button" class="nav-tab" data-tab="simulator">5. Szimulátor</button>
-        <button type="button" class="nav-tab" data-tab="quiz">6. Teszt</button>
-        <button type="button" class="nav-tab" data-tab="packettracer">7. PT Labor (.pkt)</button>
+        <button type="button" class="nav-tab" data-tab="worksheets">3. Feladatlapok (14 topológia)</button>
       </nav>
     </div>
   </header>
@@ -453,57 +449,7 @@ crypto key generate rsa
       </div>
     </section>
 
-    <!-- ==================== 3. PARANCSÖSSZEÁLLÍTÓ (32 FELADAT) ==================== -->
-    <section id="tab-cmdbuilder" class="tab-panel">
-      <div class="sim-layout">
-        <aside class="card" style="padding:12px;">
-          <h3 style="margin-bottom:8px;">Parancs-feladatok (32 db)</h3>
-          <select id="cmdGroupFilter" style="width:100%; margin-bottom:8px;">
-            <option value="ALL">Összes témakör (32)</option>
-            <option value="Standard – Számozott">Standard – Számozott (6)</option>
-            <option value="Standard – Nevezett">Standard – Nevezett (4)</option>
-            <option value="VTY ACL (Telnet/SSH)">VTY ACL (Telnet/SSH) (4)</option>
-            <option value="Extended – Alkalmazások & Portok">Extended – Alkalmazások &amp; Portok (14)</option>
-            <option value="Hibakeresés (Javítsd ki!)">Hibakeresés (Javítsd ki!) (4)</option>
-          </select>
-          <div class="task-list" id="cmdTaskList"></div>
-        </aside>
-
-        <div>
-          <div class="card">
-            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
-              <div>
-                <span class="badge badge-info" id="cmdTaskGroup"></span>
-                <h2 id="cmdTaskTitle" style="margin:6px 0 4px;"></h2>
-              </div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm" id="btnCmdPrev">Előző</button>
-                <button type="button" class="btn btn-sm" id="btnCmdNext">Következő</button>
-                <button type="button" class="btn btn-sm btn-warn" id="btnCmdShowSol">Minta megoldás</button>
-                <button type="button" class="btn btn-sm" id="btnCmdReset">Alaphelyzet</button>
-              </div>
-            </div>
-            <p id="cmdTaskPrompt" style="white-space:pre-line; margin-top:8px;"></p>
-
-            <div style="margin-top:10px;">
-              <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:4px;">Segéd elemek (kattints a beillesztéshez, vagy írd be kézzel a teljes parancsot):</div>
-              <div class="snippet-bar" id="cmdChipsBar"></div>
-            </div>
-
-            <textarea id="cmdEditor" class="cli-editor" spellcheck="false" placeholder="Írd be ide a Cisco IOS parancsokat (pl. access-list ..., ip access-list ..., interface Gi0/0, ip access-group ..., line vty ...)"></textarea>
-
-            <div style="display:flex; gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-success" id="btnCmdCheck">Parancs ellenőrzése</button>
-              <span style="font-size:0.82rem; color:var(--text-muted);">Az ellenőrző mind a szintaxist, a portokat/protokollokat, a wildcardot, a sorrendet és az interfész/irány bekötést is vizsgálja.</span>
-            </div>
-
-            <div id="cmdFeedbackBox" style="margin-top:12px;"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== 4. FELADATLAPOK (PDF + ÚJ TOPOLÓGIÁK) ==================== -->
+    <!-- ==================== 3. FELADATLAPOK (PDF + ÚJ TOPOLÓGIÁK) ==================== -->
     <section id="tab-worksheets" class="tab-panel">
       <div class="sim-layout">
         <aside class="card" style="padding:12px;">
@@ -563,224 +509,10 @@ crypto key generate rsa
         </div>
       </div>
     </section>
-
-    <!-- ==================== 5. INTERAKTÍV SZIMULÁTOR ==================== -->
-    <section id="tab-simulator" class="tab-panel">
-      <div class="sim-layout">
-        <aside class="card" style="padding:12px;">
-          <h3 style="margin-bottom:8px;">Gyakorló feladatok</h3>
-          <div class="task-list" id="simTaskList"></div>
-        </aside>
-
-        <div>
-          <div class="card" style="padding:12px;">
-            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-              <h3 style="margin:0;">Hálózati Topológia &amp; Aktív ACL-ek</h3>
-              <span style="font-size:0.78rem; color:var(--text-muted);">Jelzi a felrakott IN / OUT / VTY ACL-eket és az utolsó csomag útvonalát</span>
-            </div>
-            <div class="topology-wrap">
-              <svg id="topologySvg" class="topology-svg" viewBox="0 0 920 360" xmlns="http://www.w3.org/2000/svg"></svg>
-            </div>
-          </div>
-
-          <div class="card" id="simTaskCard">
-            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
-              <div>
-                <span class="badge badge-info" id="simTaskCat"></span>
-                <span class="badge badge-purple" id="simTaskDiff"></span>
-                <h2 id="simTaskTitle" style="margin:6px 0 4px;"></h2>
-              </div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm" id="btnToggleHints">Tippek</button>
-                <button type="button" class="btn btn-sm btn-warn" id="btnShowSolution">Minta megoldás</button>
-                <button type="button" class="btn btn-sm" id="btnResetTask">Alaphelyzet</button>
-              </div>
-            </div>
-            <p id="simTaskGoal" style="white-space:pre-line; margin-top:6px;"></p>
-            <div id="simHintsBox" class="callout hidden"></div>
-          </div>
-
-          <div class="card">
-            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-              <div class="router-tabs">
-                <button type="button" class="router-tab active" data-router="R1">Router R1 (LAN1 / LAN2)</button>
-                <button type="button" class="router-tab" data-router="R2">Router R2 (DMZ / Külső)</button>
-              </div>
-              <button type="button" class="btn btn-success" id="btnRunTaskTests">Feladat Ellenőrzése</button>
-            </div>
-
-            <div class="snippet-bar">
-              <button type="button" class="snippet-btn cli-snippet" data-snip="access-list 10 deny host 192.168.10.30&#10;access-list 10 permit any&#10;interface Gi0/0&#10; ip access-group 10 out">+ Standard Számozott</button>
-              <button type="button" class="snippet-btn cli-snippet" data-snip="ip access-list standard NEV&#10; remark Leiras&#10; 10 permit host 192.168.10.10&#10; 20 deny any">+ Standard Nevezett</button>
-              <button type="button" class="snippet-btn cli-snippet" data-snip="access-list 100 permit tcp 192.168.10.0 0.0.0.255 host 172.16.10.10 eq 80&#10;access-list 100 deny ip any any&#10;interface Gi0/0&#10; ip access-group 100 in">+ Extended Számozott</button>
-              <button type="button" class="snippet-btn cli-snippet" data-snip="ip access-list extended EXT_NEV&#10; 10 permit tcp any host 172.16.10.10 eq 80 443&#10; 20 permit udp any host 172.16.10.10 eq domain&#10; 30 deny ip any any&#10;interface Gi0/0&#10; ip access-group EXT_NEV in">+ Extended Nevezett</button>
-              <button type="button" class="snippet-btn cli-snippet" data-snip="line vty 0 4&#10; access-class VTY_VEDELEM in&#10; transport input ssh&#10; login local&#10; exec-timeout 5 0">+ VTY ACL &amp; SSH</button>
-            </div>
-
-            <textarea id="cliEditorR1" class="cli-editor" spellcheck="false" placeholder="R1 Cisco IOS parancsok..."></textarea>
-            <textarea id="cliEditorR2" class="cli-editor hidden" spellcheck="false" placeholder="R2 Cisco IOS parancsok..."></textarea>
-
-            <div id="cliParseFeedback" style="margin-top:8px;"></div>
-            <div id="taskTestResults" style="margin-top:10px;"></div>
-          </div>
-
-          <div class="card">
-            <h3>Egyedi Csomagtesztelő &amp; Lépésről-lépésre Nyomkövető</h3>
-            <p style="font-size:0.84rem; color:var(--text-muted); margin-top:-2px;">Küldj saját tesztcsomagot a jelenlegi R1/R2 konfigurációdon keresztül!</p>
-            <div class="grid-3" style="gap:10px;">
-              <div>
-                <label style="display:block; font-size:0.78rem; color:var(--text-muted);">Forrás eszköz / IP</label>
-                <select id="pktSrcSelect" style="width:100%;"></select>
-              </div>
-              <div>
-                <label style="display:block; font-size:0.78rem; color:var(--text-muted);">Cél eszköz / IP</label>
-                <select id="pktDstSelect" style="width:100%;"></select>
-              </div>
-              <div>
-                <label style="display:block; font-size:0.78rem; color:var(--text-muted);">Protokoll</label>
-                <select id="pktProtoSelect" style="width:100%;">
-                  <option value="tcp">TCP</option>
-                  <option value="udp">UDP</option>
-                  <option value="icmp">ICMP (Ping)</option>
-                  <option value="ip">IP (Általános)</option>
-                </select>
-              </div>
-              <div id="pktPortWrap">
-                <label style="display:block; font-size:0.78rem; color:var(--text-muted);">Célport</label>
-                <div style="display:flex; gap:6px;">
-                  <input type="number" id="pktDstPort" value="80" min="1" max="65535" style="width:85px;" />
-                  <select id="pktPortPreset" style="flex:1;">
-                    <option value="">Gyorsválasztó...</option>
-                    <option value="80">80 (HTTP / www)</option>
-                    <option value="443">443 (HTTPS)</option>
-                    <option value="53">53 (DNS / domain)</option>
-                    <option value="22">22 (SSH)</option>
-                    <option value="23">23 (Telnet)</option>
-                    <option value="21">21 (FTP vezérlés)</option>
-                    <option value="20">20 (FTP adat)</option>
-                    <option value="25">25 (SMTP)</option>
-                    <option value="69">69 (TFTP)</option>
-                    <option value="110">110 (POP3)</option>
-                    <option value="5000">5000 (Magas port &gt;1023)</option>
-                  </select>
-                </div>
-              </div>
-              <div id="pktSrcPortWrap">
-                <label style="display:block; font-size:0.78rem; color:var(--text-muted);">Forrásport &amp; TCP állapot</label>
-                <div style="display:flex; gap:8px; align-items:center;">
-                  <input type="number" id="pktSrcPort" value="51000" min="1" max="65535" style="width:90px;" />
-                  <label style="font-size:0.8rem; display:flex; align-items:center; gap:4px; cursor:pointer;">
-                    <input type="checkbox" id="pktTcpEst" /> established (ACK)
-                  </label>
-                </div>
-              </div>
-              <div id="pktIcmpWrap" class="hidden">
-                <label style="display:block; font-size:0.78rem; color:var(--text-muted);">ICMP típus</label>
-                <select id="pktIcmpType" style="width:100%;">
-                  <option value="echo">echo (Ping kérés)</option>
-                  <option value="echo-reply">echo-reply (Ping válasz)</option>
-                  <option value="unreachable">unreachable</option>
-                </select>
-              </div>
-              <div style="display:flex; align-items:flex-end;">
-                <button type="button" class="btn btn-primary" id="btnSendCustomPacket" style="width:100%; justify-content:center;">Csomag küldése</button>
-              </div>
-            </div>
-            <div id="customPacketTrace" style="margin-top:12px;"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== 4. TESZTGENERÁTOR ==================== -->
-    <section id="tab-quiz" class="tab-panel">
-      <div class="card">
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
-          <div>
-            <h2 style="margin:0;">Tesztgenerátor &amp; „Átmegy vagy Eldobódik?”</h2>
-            <p style="margin:3px 0 0; color:var(--text-muted); font-size:0.86rem;">Válassz témakört, és teszteld a tudásod azonnali magyarázattal.</p>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <select id="quizCategoryFilter">
-              <option value="ALL">Minden témakör vegyesen (10 kérdés)</option>
-              <option value="Elmélet & Elhelyezés">Elmélet &amp; Elhelyezés</option>
-              <option value="VTY ACL">VTY ACL (Telnet/SSH)</option>
-              <option value="Wildcard számolás">Wildcard számolás</option>
-              <option value="Portok & Operátorok">Portok &amp; Operátorok</option>
-              <option value="Átmegy vagy Eldobódik?">Átmegy vagy Eldobódik?</option>
-            </select>
-            <button type="button" class="btn btn-primary" id="btnStartQuiz">Új teszt indítása</button>
-          </div>
-        </div>
-      </div>
-      <div id="quizContainer"></div>
-    </section>
-
-    <!-- ==================== 5. PACKET TRACER LABOR ==================== -->
-    <section id="tab-packettracer" class="tab-panel">
-      <div class="card">
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px;">
-          <div>
-            <span class="badge badge-success">Előre felépített .pkt laborfájl</span>
-            <h2 style="margin:6px 0 4px;" id="ptTitle"></h2>
-            <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">Az alap IP-címzés, a statikus útválasztás, a DNS/HTTP/HTTPS/FTP szerverek és a VTY hozzáférés készen áll – csak az ACL-eket és az SSH kulcsot kell beállítanod.</p>
-          </div>
-          <a href="downloads/ACL_Gyakorlo_Kezdo.pkt" download="ACL_Gyakorlo_Kezdo.pkt" class="btn btn-success" style="padding:10px 16px;">
-            ACL_Gyakorlo_Kezdo.pkt letöltése
-          </a>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>IP-címzési és Eszköztáblázat</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Eszköz</th><th>Interfész / IP-címzés</th><th>Szerepkör / Szolgáltatások</th></tr>
-            </thead>
-            <tbody id="ptDeviceTable"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>Laborfeladatok &amp; Ellenőrzőlista</h3>
-        <div id="ptTasksContainer"></div>
-      </div>
-
-      <div class="card">
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
-          <div>
-            <h3 style="margin:0;">Ellenőrző Megoldókulcs (Packet Tracer CLI)</h3>
-            <p style="margin:3px 0 0; font-size:0.84rem; color:var(--text-muted);">Először oldd meg önállóan, csak utána nyisd ki ellenőrzéshez.</p>
-          </div>
-          <button type="button" class="btn btn-warn" id="btnTogglePtSolution">Megoldókulcs mutatása / elrejtése</button>
-        </div>
-        <div id="ptSolutionBox" class="hidden" style="margin-top:12px;">
-          <div class="grid-2">
-            <div>
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong>R1 Konfiguráció</strong>
-                <button type="button" class="btn btn-sm copy-btn" data-target="ptSolR1">Másolás</button>
-              </div>
-              <pre class="code-block" id="ptSolR1"></pre>
-            </div>
-            <div>
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong>R2 Konfiguráció</strong>
-                <button type="button" class="btn btn-sm copy-btn" data-target="ptSolR2">Másolás</button>
-              </div>
-              <pre class="code-block" id="ptSolR2"></pre>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
 
   <script src="js/acl-engine.js"></script>
   <script src="js/tasks-data.js"></script>
-  <script src="js/command-tasks.js"></script>
   <script src="js/worksheets.js"></script>
   <script src="js/app.js"></script>
 </body>

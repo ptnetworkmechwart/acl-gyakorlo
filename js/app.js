@@ -6,22 +6,10 @@
 
   const Engine = window.AclEngine;
   const Data = window.AclTasksData;
-  const CmdData = window.AclCommandTasks;
   const WsData = window.AclWorksheets;
 
-  const STORAGE_SIM_DONE = "acl_mester_sim_done_v1";
-  const STORAGE_CMD_DONE = "acl_mester_cmd_done_v1";
   const STORAGE_WS_DONE = "acl_mester_ws_done_v1";
-  const STORAGE_PT_CHECKS = "acl_mester_pt_checks_v1";
-
-  let simDoneSet = new Set(JSON.parse(localStorage.getItem(STORAGE_SIM_DONE) || "[]"));
-  let cmdDoneSet = new Set(JSON.parse(localStorage.getItem(STORAGE_CMD_DONE) || "[]"));
   let wsDoneSet = new Set(JSON.parse(localStorage.getItem(STORAGE_WS_DONE) || "[]"));
-  let ptChecksMap = JSON.parse(localStorage.getItem(STORAGE_PT_CHECKS) || "{}");
-
-  let activeTaskIdx = 0;
-  let activeRouterTab = "R1";
-  let lastPacketHighlight = null; // { allowed, blockedRouter, blockedIface, blockedDir, srcIp, dstIp }
 
   function escapeHtml(str) {
     return String(str)
@@ -32,28 +20,10 @@
   }
 
   function updateHeaderProgress() {
-    const cmdTotal = CmdData.CMD_BUILDER_TASKS.length;
-    const cmdDone = CmdData.CMD_BUILDER_TASKS.filter((t) => cmdDoneSet.has(t.id)).length;
-    document.getElementById("cmdProgressCount").textContent = `${cmdDone}/${cmdTotal}`;
-
     const wsTotal = WsData.WORKSHEET_TASKS.length;
     const wsDone = WsData.WORKSHEET_TASKS.filter((t) => wsDoneSet.has(t.id)).length;
-    document.getElementById("wsProgressCount").textContent = `${wsDone}/${wsTotal}`;
-
-    const gradableCount = Data.SIMULATOR_TASKS.filter((t) => t.tests && t.tests.length > 0).length;
-    const doneCount = Data.SIMULATOR_TASKS.filter((t) => t.tests && t.tests.length > 0 && simDoneSet.has(t.id)).length;
-    document.getElementById("simProgressCount").textContent = `${doneCount}/${gradableCount}`;
-
-    let totalPt = 0;
-    let checkedPt = 0;
-    Data.PACKET_TRACER_LAB.tasks.forEach((task) => {
-      task.checks.forEach((_, idx) => {
-        totalPt++;
-        if (ptChecksMap[`${task.id}_${idx}`]) checkedPt++;
-      });
-    });
-    const pct = totalPt ? Math.round((checkedPt / totalPt) * 100) : 0;
-    document.getElementById("ptProgressCount").textContent = `${pct}%`;
+    const wsEl = document.getElementById("wsProgressCount");
+    if (wsEl) wsEl.textContent = `${wsDone}/${wsTotal}`;
   }
 
   // ==================== NAVIGATION & MODAL ====================
@@ -1040,11 +1010,7 @@
     initNavigation();
     initPortTable();
     initWildcardLab();
-    initCommandBuilder();
     initWorksheets();
-    initSimulator();
-    initQuiz();
-    initPacketTracerTab();
     updateHeaderProgress();
   });
 })();
